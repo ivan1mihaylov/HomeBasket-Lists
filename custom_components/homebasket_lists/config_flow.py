@@ -16,7 +16,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -168,6 +168,21 @@ def _settings(defaults: dict[str, Any]) -> dict:
     }
 
 
+def _taken(hass: HomeAssistant, name: str) -> bool:
+    """Return whether a list already goes by this name.
+
+    A list is renamed through Home Assistant's own Rename, which changes the
+    entry's title - its name everywhere - and not the name it was created
+    with, so the title is what counts. Case does not: "Пазар" and "пазар"
+    would be two lists nobody could tell apart by voice.
+    """
+    wanted = name.casefold()
+    return any(
+        entry.title.strip().casefold() == wanted
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    )
+
+
 class HomeBasketListsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Create a list."""
 
@@ -183,9 +198,12 @@ class HomeBasketListsConfigFlow(ConfigFlow, domain=DOMAIN):
             name = user_input[CONF_NAME].strip()
             if not name:
                 errors[CONF_NAME] = "empty_name"
+            elif _taken(self.hass, name):
+                return self.async_abort(reason="already_configured")
             else:
-                self._async_abort_entries_match({CONF_NAME: name})
-                return self.async_create_entry(title=name, data=user_input)
+                return self.async_create_entry(
+                    title=name, data={**user_input, CONF_NAME: name}
+                )
 
         schema = vol.Schema(
             {

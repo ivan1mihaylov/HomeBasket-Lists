@@ -292,7 +292,14 @@ async def websocket_scan(
         # A barcode nobody knows yet. HomeBasket keeps it as pending, so it can
         # be named there; the list stays as it is.
         connection.send_result(
-            msg["id"], {"code": msg["code"], "status": "unknown", "item": None}
+            msg["id"],
+            {
+                "code": msg["code"],
+                "status": "unknown",
+                "item": None,
+                # HomeBasket could not ask the databases; it asks again itself.
+                "lookup_failed": bool((scanned or {}).get("lookup_failed")),
+            },
         )
         return
 

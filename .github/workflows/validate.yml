@@ -47,3 +47,31 @@ jobs:
             python "$test" || exit 1
             echo "::endgroup::"
           done
+
+  scanner:
+    name: Shared scanner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The camera code is the same in HomeBasket Card and in HomeBasket Lists'
+      # card. A difference does not fail the build - one side may simply be
+      # first - but it is pointed out, so a fix to scanning reaches both.
+      - name: Compare with the copy in HomeBasket Card
+        run: |
+          block() {
+            awk '/^ \* Camera scanning - shared scanner: begin$/{p=1} p{print} /^\/\* ---- shared scanner: end ---- \*\/$/{p=0}' "$1"
+          }
+          block custom_components/homebasket_lists/frontend/homebasket-lists-card.js > ours.txt
+          if [ ! -s ours.txt ]; then
+            echo "::error file=custom_components/homebasket_lists/frontend/homebasket-lists-card.js::The shared scanner markers are missing."
+            exit 1
+          fi
+          curl -fsSL "https://raw.githubusercontent.com/ivan1mihaylov/HomeBasket-Card/main/dist/homebasket-card.js" -o theirs.js
+          block theirs.js > theirs.txt
+          if [ ! -s theirs.txt ]; then
+            echo "HomeBasket Card on main has no shared scanner block yet; nothing to compare."
+          elif ! diff -u theirs.txt ours.txt; then
+            echo "::warning file=custom_components/homebasket_lists/frontend/homebasket-lists-card.js::The shared scanner differs from the copy in HomeBasket Card on main. A change to scanning belongs in both cards."
+          else
+            echo "Same as the copy in HomeBasket Card."
+          fi
