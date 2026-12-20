@@ -45,12 +45,19 @@ counterpart, written into `custom_sentences/bg/` next to the English ones.
 
 ## Installation
 
-### HACS (custom repository)
+### Marketplace (custom repository)
 
-1. HACS → ⋮ → **Custom repositories**
-2. URL `https://github.com/ivan1mihaylov/HomeBasket-Lists`, type **Integration**
-3. Install, then restart Home Assistant
-4. **Settings → Devices & Services → Add Integration → HomeBasket Lists**
+Since Home Assistant 2026.11, HACS is part of Home Assistant as the
+**Marketplace**. Home Assistant 2026.12.2 or later is recommended: earlier
+versions use a JSON library with critical security flaws.
+
+1. **Settings → Marketplace** → add
+   `https://github.com/ivan1mihaylov/HomeBasket-Lists` as a custom repository of
+   type **Integration**. Custom repositories need the Marketplace connected to
+   GitHub. With HACS on an older Home Assistant: HACS → ⋮ → **Custom
+   repositories**, the same URL, type **Integration**.
+2. Install, then restart Home Assistant
+3. **Settings → Devices & Services → Add Integration → HomeBasket Lists**
 
 The dashboard card comes with the integration — there is no second download and
 no Lovelace resource to add. Add it to a dashboard with **Add card → HomeBasket
@@ -428,13 +435,19 @@ python3 tests/test_sentences.py # the Assist phrases, parsed with hassil
 python3 tests/test_voice.py     # what the assistant says back
 python3 tests/test_photos.py    # the photos an item can carry
 python3 tests/test_scan.py      # scanning, and what HomeBasket is told to keep
+python3 tests/test_api_photo.py # a picture sent with an item by another integration
 ```
+
+The scan, sentences and voice tests need `pip install voluptuous hassil`.
 
 The sync test stands a fake to-do list up and walks an item through adding,
 ticking and deleting from both sides; the arrivals test walks someone into a
 shop, out of it again and back in; the sentences test expands every wording of
 every phrase and checks each one comes back as the intent it was written for;
 the photo test writes real files in a temporary folder.
+
+**Validate** runs the HACS checks, hassfest and these tests on every push and
+pull request.
 
 ## License
 
