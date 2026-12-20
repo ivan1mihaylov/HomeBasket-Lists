@@ -1,11 +1,19 @@
-Nothing about how the integration works changes in this one.
-
-- **Marketplace categories.** The manifest names the integration's categories,
-  shopping and groceries first, then calendars and to-dos, so the Home
-  Assistant Marketplace can file it there.
-- **Install from the Marketplace.** Since Home Assistant 2026.11, HACS is part
-  of Home Assistant as the Marketplace; the README shows both ways. Home
-  Assistant 2026.12.2 or later is recommended: earlier versions use a JSON
-  library with critical security flaws.
-- **Tests on every push.** All eight tests now run in the Validate checks next
-  to HACS and hassfest, the Assist phrases matched with hassil.
+- **A light for the camera.** A button in the corner of the camera picture
+  turns on the phone's flashlight, for scanning in a dark cupboard. It appears
+  only when the camera has a light it can switch — Chrome and the Companion app
+  on Android; Safari, and so every browser on an iPhone, cannot.
+- **"Could not ask" is not "unknown".** When the product databases did not
+  answer a scan, the list now says so instead of asking for the product to be
+  named in HomeBasket; HomeBasket asks again by itself. Needs HomeBasket 0.12.0
+  or later.
+- **List names stay unique after a rename.** A list renamed with Home
+  Assistant's Rename kept its old name for the duplicate check, so a new list
+  could take the new name, and the old one could not be reused. The check now
+  uses each list's current name, whatever the case.
+- **Diagnostics.** ⋮ → *Download diagnostics* on a list gives what an issue
+  report needs: settings, what is on the list in numbers, how the sync with
+  each linked to-do list stands — without the items, and without who is
+  followed to the shops.
+- **One scanner for both cards.** The camera code is now the same, character
+  for character, as in HomeBasket Card, and Validate warns when the two drift
+  apart.

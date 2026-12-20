@@ -83,6 +83,8 @@ const TRANSLATIONS = {
     scan: 'Scan a barcode',
     scanUnknown: (code) =>
       `${code} is not known yet — name it in HomeBasket and scan it again.`,
+    scanLater: (code) =>
+      `The product databases are not answering. HomeBasket looks ${code} up again by itself — scan it again later.`,
     scanNoHomeBasket: 'Scanning needs the HomeBasket integration.',
     scanFailed: 'Scan failed',
     cameraTitle: 'Scan a barcode',
@@ -92,6 +94,8 @@ const TRANSLATIONS = {
       'Camera access was denied. Allow it for Home Assistant and try again.',
     cameraFailed: (message) => `Could not start the camera: ${message}`,
     cameraRetry: 'Open the camera',
+    torchOn: 'Turn the light on',
+    torchOff: 'Turn the light off',
     cameraNeedsTap: 'Tap below to start the camera.',
     cameraInsecure:
       'The camera needs a secure connection. Open Home Assistant over HTTPS.',
@@ -210,6 +214,8 @@ const TRANSLATIONS = {
     scan: 'Сканирай баркод',
     scanUnknown: (code) =>
       `${code} още не е познат — кръсти го в HomeBasket и сканирай пак.`,
+    scanLater: (code) =>
+      `Базите с продукти не отговарят. HomeBasket ще потърси ${code} пак сам — сканирай го отново по-късно.`,
     scanNoHomeBasket: 'За сканиране трябва интеграцията HomeBasket.',
     scanFailed: 'Сканирането не успя',
     cameraTitle: 'Сканиране на баркод',
@@ -219,6 +225,8 @@ const TRANSLATIONS = {
       'Достъпът до камерата е отказан. Разреши го за Home Assistant и опитай пак.',
     cameraFailed: (message) => `Камерата не тръгна: ${message}`,
     cameraRetry: 'Отвори камерата',
+    torchOn: 'Включи фенерчето',
+    torchOff: 'Изключи фенерчето',
     cameraNeedsTap: 'Натисни отдолу, за да пуснеш камерата.',
     cameraInsecure:
       'Камерата изисква защитена връзка. Отвори Home Assistant през HTTPS.',
@@ -838,6 +846,25 @@ const STYLES = `
   .camera.live .reticle { opacity: 1; }
   .camera:not(.live) { cursor: pointer; }
   .camera + .hint { margin-top: 10px; }
+  /* The camera's light, over the picture; only there when the camera has one. */
+  .camera .torch {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    cursor: pointer;
+  }
+  .camera .torch[hidden] { display: none; }
+  .camera .torch.on { background: #fff; color: #000; }
+  .camera .torch svg { width: 24px; height: 24px; fill: currentColor; }
   .camera .reticle {
     position: absolute;
     inset: 22% 10%;
@@ -926,6 +953,7 @@ const ICONS = {
     'M2 4h2v16H2V4zm3 0h1v16H5V4zm2 0h2v16H7V4zm3 0h1v16h-1V4zm3 0h2v16h-2V4zm3 0h1v16h-1V4zm2 0h3v16h-3V4z',
   camera:
     'M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+  flashlight: 'M9 10 6 5h12l-3 5H9zm9-6H6V2h12v2zM9 22V11h6v11H9zm3-9a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
   trash:
     'M9 3v1H4v2h1v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6h1V4h-5V3H9zm2 5h2v10h-2V8zm-4 0h2v10H7V8zm8 0h2v10h-2V8z',
@@ -1066,28 +1094,34 @@ const DEFAULT_CONFIG = {
   group_by_store: true,
 };
 
-/* ------------------------------------------------------------------ *
- * Camera scanning
- *
- * Uses the browser's native BarcodeDetector when available (Chrome, Edge and
- * the Android Home Assistant Companion app). Browsers without it - Safari and
- * therefore iOS - fall back to a barcode reader this integration serves from
- * your own installation. Nothing is fetched from a third party: the camera is
- * pointed at what is in your kitchen, and that should not need a CDN to be
- * read. `zxing_url` still overrides it, for a build of your own.
- * ------------------------------------------------------------------ */
-
-const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
-
 // The kinds of shop something can be bought in. The integration says which it
 // knows; this is only what to show when it is too old to say.
 const DEPARTMENTS = [
   'groceries', 'bakery', 'produce', 'butcher', 'cosmetics', 'medicines', 'pets', 'building',
 ];
 
-// Where this integration publishes the reader it ships. HomeBasket serves the
-// same file, and either will do.
-const ZXING_URLS = ['/homebasket_lists/zxing.min.js', '/homebasket/zxing.min.js'];
+// Where this integration publishes the barcode reader it ships, for browsers
+// without one of their own. HomeBasket serves the same file, and either will do.
+const READER_URLS = ['/homebasket_lists/zxing.min.js', '/homebasket/zxing.min.js'];
+
+/* ------------------------------------------------------------------ *
+ * Camera scanning - shared scanner: begin
+ *
+ * Everything from here to "shared scanner: end" is the same, character for
+ * character, in HomeBasket Card and in HomeBasket Lists' card, and each
+ * repository's Validate warns when the two drift apart: a fix to scanning
+ * belongs in both. What differs between the cards - READER_URLS, the icons,
+ * the words - is defined outside it.
+ *
+ * Uses the browser's native BarcodeDetector when available (Chrome, Edge and
+ * the Android Home Assistant Companion app). Browsers without it - Safari and
+ * therefore iOS - fall back to a barcode reader the integration serves from
+ * your own installation. Nothing is fetched from a third party: the camera is
+ * pointed at what is in your kitchen, and that should not need a CDN to be
+ * read. `zxing_url` still overrides it, for a build of your own.
+ * ------------------------------------------------------------------ */
+
+const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
 
 /** Report why scanning is unavailable, or null when it should work. */
 function scannerUnavailableReason(config, t) {
@@ -1120,6 +1154,7 @@ async function loadReader(urls) {
       if (library?.BrowserMultiFormatReader) return library;
       last = 'no barcode reader in ' + url;
     } catch (err) {
+      // An older integration does not serve one yet.
       last = err.message;
     }
   }
@@ -1137,7 +1172,7 @@ async function createDetector(config) {
     };
   }
 
-  const library = await loadReader(config.zxing_url ? [config.zxing_url] : ZXING_URLS);
+  const library = await loadReader(config.zxing_url ? [config.zxing_url] : READER_URLS);
   const reader = new library.BrowserMultiFormatReader();
   return async (video) => {
     if (!video.videoWidth || !video.videoHeight) return null;
@@ -1147,6 +1182,19 @@ async function createDetector(config) {
       return null; // No barcode in this frame.
     }
   };
+}
+
+/**
+ * Return the camera's light switch, or null when the camera has none.
+ *
+ * Chrome on Android can turn on the light of a back camera through the video
+ * track; Safari, and so every browser on an iPhone, cannot - there is then no
+ * button at all rather than one that does nothing.
+ */
+function torchOf(stream) {
+  const track = stream?.getVideoTracks?.()[0];
+  if (!track?.getCapabilities?.().torch) return null;
+  return (on) => track.applyConstraints({ advanced: [{ torch: on }] });
 }
 
 /**
@@ -1160,11 +1208,18 @@ function scanWithCamera(root, config, t) {
     let settled = false;
 
     let frame = null;
+    let light = null;
     const stop = () => {
       clearInterval(timer);
+      // Stopping the track puts its light out too.
       stream?.getTracks().forEach((track) => track.stop());
       stream = null;
       frame?.classList.remove('live');
+      if (light) {
+        light.hidden = true;
+        light.classList.remove('on');
+        light.setAttribute('aria-pressed', 'false');
+      }
     };
     const finish = (code, close) => {
       if (settled) return;
@@ -1183,15 +1238,43 @@ function scanWithCamera(root, config, t) {
         // itself, and some browsers only hand over the camera after one, so
         // a failed start offers the tap rather than being a dead end.
         const retry = el('button', { class: 'btn block', text: t.cameraRetry, hidden: true });
+        // For a dark cupboard. Shown only once the camera says it has a light.
+        light = el('button', {
+          class: 'torch',
+          title: t.torchOn,
+          'aria-label': t.torchOn,
+          'aria-pressed': 'false',
+          hidden: true,
+        });
+        light.appendChild(icon('flashlight'));
         // A video element with nothing in it paints its own ground - white
         // here, a grey play button there - so it stays invisible until there
         // is a picture, and the black box shows in its place.
-        frame = el('div', { class: 'camera' }, video, el('div', { class: 'reticle' }));
+        frame = el('div', { class: 'camera' }, video, el('div', { class: 'reticle' }), light);
         content.append(
           frame,
           status,
           retry,
         );
+
+        let switchLight = null;
+        light.addEventListener('click', async (event) => {
+          // The frame behind it restarts a camera that is not running.
+          event.stopPropagation();
+          if (!switchLight) return;
+          const on = !light.classList.contains('on');
+          try {
+            await switchLight(on);
+          } catch {
+            // The camera said it had a light and then would not light it.
+            light.hidden = true;
+            return;
+          }
+          light.classList.toggle('on', on);
+          light.setAttribute('aria-pressed', String(on));
+          light.title = on ? t.torchOff : t.torchOn;
+          light.setAttribute('aria-label', light.title);
+        });
 
         let tapped = false;
         const start = async () => {
@@ -1206,6 +1289,10 @@ function scanWithCamera(root, config, t) {
             video.srcObject = stream;
             await video.play();
             frame.classList.add('live');
+            switchLight = torchOf(stream);
+            light.hidden = !switchLight;
+            light.title = t.torchOn;
+            light.setAttribute('aria-label', t.torchOn);
 
             const detect = await createDetector(config);
             status.textContent = t.cameraAim;
@@ -1257,6 +1344,8 @@ function scanWithCamera(root, config, t) {
     });
   });
 }
+
+/* ---- shared scanner: end ---- */
 
 const STATUS_DONE = 'completed';
 const STATUS_OPEN = 'needs_action';
@@ -1455,7 +1544,7 @@ class HomeBasketListsCard extends HTMLElement {
       });
 
       if (result?.status === 'unknown') {
-        toast(this.shadowRoot, t.scanUnknown(code), true);
+        toast(this.shadowRoot, result.lookup_failed ? t.scanLater(code) : t.scanUnknown(code), true);
       } else if (result?.outcome === 'counted') {
         const item = result.item || {};
         toast(this.shadowRoot, t.countedUp(item.summary || result.name, item.quantity ?? ''));

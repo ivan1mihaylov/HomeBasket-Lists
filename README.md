@@ -88,6 +88,11 @@ another. Each list has:
 | **One zone picker per shop category** | Groceries, bakery, greengrocer, butcher, cosmetics, pharmacy, pet shop, building supplies — each can name the zones it is worth a reminder in. Empty means everywhere. |
 | **Notify service to fall back on** | Used when the arriving device has no app of its own. |
 
+To rename a list, use Home Assistant's own **⋮ → Rename** on the list's entry:
+the new name is used everywhere at once — the card, Assist, the reminders. Two
+lists cannot share a name, whatever the case: "Пазар" and "пазар" could not be
+told apart by voice.
+
 ### The three kinds
 
 An item is a **grocery**, a **product** or a **task** — or none of those, a
@@ -176,7 +181,9 @@ With HomeBasket installed, a barcode button appears next to the **+** in the add
 row. It opens the phone's camera, and the product lands on this list — the right
 kind of item, the shop guessed, counted if it is already there — without the
 HomeBasket card being opened at all. A barcode nobody knows yet is left for
-HomeBasket to name; the list says so and stays as it is.
+HomeBasket to name; the list says so and stays as it is. When the product
+databases simply did not answer, the list says that instead: HomeBasket asks
+again by itself (HomeBasket 0.12.0 or later), so scan it again later.
 
 The product itself is remembered by HomeBasket, exactly as if it had been
 scanned there: it joins the products it knows, and the scan shows in the
@@ -187,6 +194,11 @@ barcodes themselves; Safari and iOS cannot, so this integration ships a reader
 and serves it from your own installation — nothing is fetched from a CDN, and
 there is nothing to set up. `zxing_url` points the card at a build of your own
 instead.
+
+For a dark cupboard, a **light** button in the corner of the picture turns on
+the phone's flashlight. It appears only when the camera says it has one it can
+switch — Chrome and the Companion app on Android; Safari, and so every browser
+on an iPhone, cannot.
 
 ### What you configure here is kept by HomeBasket
 
@@ -436,6 +448,7 @@ python3 tests/test_voice.py     # what the assistant says back
 python3 tests/test_photos.py    # the photos an item can carry
 python3 tests/test_scan.py      # scanning, and what HomeBasket is told to keep
 python3 tests/test_api_photo.py # a picture sent with an item by another integration
+python3 tests/test_diagnostics.py # what a list's diagnostics give away, and what not
 ```
 
 The scan, sentences and voice tests need `pip install voluptuous hassil`.
@@ -448,6 +461,17 @@ the photo test writes real files in a temporary folder.
 
 **Validate** runs the HACS checks, hassfest and these tests on every push and
 pull request.
+
+The camera code — everything between `shared scanner: begin` and
+`shared scanner: end` in the card — is the same, character for character, as in
+HomeBasket Card. Validate compares the two and warns when they drift apart, so a
+fix to scanning reaches both.
+
+For an issue report, **Settings → Devices & services → HomeBasket Lists → the
+list → ⋮ → Download diagnostics** gives the settings, what is on the list in
+numbers, how the sync with each linked to-do list stands and whether HomeBasket
+is there — without the items themselves, and without who is followed to the
+shops.
 
 ## License
 
