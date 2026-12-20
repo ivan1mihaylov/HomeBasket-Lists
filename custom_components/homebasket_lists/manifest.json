@@ -6,6 +6,10 @@
     "conversation",
     "lovelace"
   ],
+  "categories": [
+    "productivity_information.shopping_groceries",
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@ivan1mihaylov"
   ],
