@@ -1,1 +1,11 @@
-- **Pictures from other integrations.** Another integration can now send a picture with something it puts on a list, and the item shows it as its own photo, ahead of HomeBasket's product picture. Mealie Planner uses this so that an offer added to the list arrives with the offer's picture. An item that already has a photo of its own keeps it. For integration authors: `api_version` is 2, and `async_add_item` takes `photo`, a data URL.
+Nothing about how the integration works changes in this one.
+
+- **Marketplace categories.** The manifest names the integration's categories,
+  shopping and groceries first, then calendars and to-dos, so the Home
+  Assistant Marketplace can file it there.
+- **Install from the Marketplace.** Since Home Assistant 2026.11, HACS is part
+  of Home Assistant as the Marketplace; the README shows both ways. Home
+  Assistant 2026.12.2 or later is recommended: earlier versions use a JSON
+  library with critical security flaws.
+- **Tests on every push.** All eight tests now run in the Validate checks next
+  to HACS and hassfest, the Assist phrases matched with hassil.
